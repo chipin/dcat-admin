@@ -100,14 +100,21 @@ class Select extends Presenter
 
         $firstOption = $this->options[0] ?? null;
         if ($firstOption instanceof \UnitEnum) {
-            // TODO 如果实现了 \JsonSerializable 接口，是否要取 jsonSerialize() 方法的值？
-
             $isBackedEnum = $firstOption instanceof \BackedEnum;
-            $this->options = array_column(
-                array: $this->options,
-                column_key: 'name',
-                index_key: $isBackedEnum ? 'value' : 'name'
-            );
+
+            $options = [];
+            foreach ($this->options as $option) {
+                if (! $option instanceof \UnitEnum) {
+                    continue;
+                }
+
+                // 如果实现了 JsonSerializable 接口，优先取此值作为选项文本
+                $options[$isBackedEnum ? $option->value : $option->name] = $option instanceof \JsonSerializable
+                    ? (string) $option->jsonSerialize()
+                    : $option->name;
+            }
+
+            $this->options = $options;
         }
 
         $this->addDefaultConfig([
